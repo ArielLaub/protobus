@@ -8,6 +8,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [2.7.0] - 2026-12-22
 
+### Security
+
+- **protobufjs 8.8.1** (was ^8.7.2), protobufjs-cli 2.7.1. Fixes the three
+  advisories on protobufjs 8.0.0–8.7.2: GHSA-vr58-973w-rrxh (unbounded
+  recursion in `Any.fromObject`), GHSA-85hq-9rm8-3w8q (malformed input decoded
+  across field and message boundaries) and GHSA-v773-3wx6-qc35 (oversized
+  integer literals in ProtoJSON and Text Format).
+
 ### Added
 
 - **`queueType: 'quorum' | 'classic'` for a service's queues.** On
