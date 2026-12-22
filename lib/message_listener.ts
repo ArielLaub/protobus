@@ -4,6 +4,7 @@ import { IConnection, ConsumeRetryOptions } from './connection';
 import { RetryOptions, DEFAULT_RETRY_OPTIONS } from './message_service';
 import { isHandledError } from './errors';
 import { validateMaxPriority, InvalidPriorityError } from './priority';
+import { QueueType, validateQueueType, assertQueueTypeAllowsMaxPriority } from './queue_type';
 
 /**
  * Thrown when the retry queue exists with arguments that differ from what this
@@ -46,11 +47,14 @@ export default class MessageListener extends BaseListener {
         retryOptions?: RetryOptions,
         processingTimeoutMs?: number,
         maxPriority?: number,
+        queueType?: QueueType,
     ) {
         super(connection);
         // Validated here, at construction, so a bad value fails before any
         // broker I/O rather than as a 406 that closes the shared channel.
         this.maxPriority = validateMaxPriority(maxPriority);
+        this.queueType = validateQueueType(queueType);
+        assertQueueTypeAllowsMaxPriority(this.queueType, this.maxPriority);
 
         // Priority can only reorder messages still in the QUEUE. An early-ack
         // consumer has no QoS prefetch — RabbitMQ ignores prefetch for
@@ -108,7 +112,7 @@ export default class MessageListener extends BaseListener {
             durable: true,
             autoDelete: false,
             exclusive: false,
-            arguments: {}
+            arguments: this.withQueueType({}),
         });
 
         // Retry queue with TTL — messages park here briefly before being
@@ -119,13 +123,13 @@ export default class MessageListener extends BaseListener {
                 durable: true,
                 autoDelete: false,
                 exclusive: false,
-                arguments: {
+                arguments: this.withQueueType({
                     'x-message-ttl': this.retryConfig.retryDelayMs,
                     'x-dead-letter-exchange': this.exchangeName,
                     // No x-dead-letter-routing-key: we want the message's *own*
                     // routing key preserved on DLX, which we ensure by publishing
                     // to the retry exchange below with that key.
-                }
+                }),
             });
         } catch (error) {
             // retryDelayMs becomes the queue's x-message-ttl, and RabbitMQ fixes
@@ -135,7 +139,7 @@ export default class MessageListener extends BaseListener {
             if (/PRECONDITION[_-]FAILED/i.test((error as any)?.message ?? '')) {
                 throw new RetryQueueMismatchError(
                     `retry queue '${this.retryQueueName}' already exists with different arguments ` +
-                    `(most likely a different retryDelayMs — now ${this.retryConfig.retryDelayMs}ms). ` +
+                    `(most likely a different retryDelayMs or queueType — now ${this.retryConfig.retryDelayMs}ms). ` +
                     `RabbitMQ cannot change a queue's x-message-ttl in place: drain and delete the ` +
                     `queue, or keep the original retryDelayMs. Original error: ${(error as any).message}`,
                 );

@@ -254,6 +254,10 @@ NestJS, Moleculer, Seneca and raw AMQP:
 - **Priority.** `maxPriority` makes a service queue a priority queue, and a
   call's `priority` lets a control message overtake a bulk backlog. See
   [Priority](https://github.com/ArielLaub/protobus/blob/master/docs/guide/priority.md).
+- **Queue type.** `queueType: 'quorum' | 'classic'` (or `PROTOBUS_QUEUE_TYPE`)
+  declares every durable service queue with that `x-queue-type`, so a service
+  restarts cleanly against quorum queues on a classic-default vhost. See
+  [Queue Type](https://github.com/ArielLaub/protobus/blob/master/docs/guide/queue-type.md).
 - **Instance-named services.** Many instances can serve one contract under
   their own names (`Combat.Player.player6`), each addressed by its own proxy.
 - **Processing timeout.** `processingTimeoutMs` caps one attempt at a unary

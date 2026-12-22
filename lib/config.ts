@@ -1,3 +1,4 @@
+import { QueueType, parseQueueTypeEnv } from './queue_type';
 /**
  * Memo of parsed integer env vars, keyed by variable name.
  *
@@ -77,6 +78,17 @@ export default class Config {
      */
     static get exposeInternalErrors() {
         return envBool('PROTOBUS_EXPOSE_INTERNAL_ERRORS', true);
+    }
+
+    /**
+     * Process-wide default for `IMessageServiceOptions.queueType`, from
+     * PROTOBUS_QUEUE_TYPE: `quorum`, `classic`, or unset / empty / `off` for
+     * no `x-queue-type` argument (the pre-2.7.0 declaration). Any other value
+     * throws InvalidQueueTypeError when a service is constructed. A service's
+     * own `queueType` option takes precedence. See docs/guide/queue-type.md.
+     */
+    static get queueType(): QueueType | undefined {
+        return parseQueueTypeEnv(process.env.PROTOBUS_QUEUE_TYPE);
     }
 
     static get busExchangeName() {

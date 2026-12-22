@@ -4,6 +4,7 @@ import { EventEmitter } from 'events';
 import { IConnection, Channel, ConsumeOptions, ConsumeRetryOptions, MessageHandler, attachRestorer } from './connection';
 import Config from './config';
 import { Logger } from './logger';
+import { QueueType } from './queue_type';
 
 export class ConnectionError extends Error {
     constructor(message?: string) {
@@ -51,6 +52,8 @@ export abstract class BaseListener extends EventEmitter {
     protected maxConcurrent: number;
     protected messageTtlMs: number | undefined;
     protected maxPriority: number | undefined;
+    /** `x-queue-type` for this listener's durable named queues; unset sends none. */
+    protected queueType: QueueType | undefined;
     protected processingTimeoutMs: number | undefined;
     protected defaultHandler: MessageHandler;
     protected bindings: string[] = []; // Track bound routing keys for reconnection
@@ -75,6 +78,7 @@ export abstract class BaseListener extends EventEmitter {
         this.maxConcurrent = undefined; // only used for late ack workers.
         this.messageTtlMs = undefined;
         this.maxPriority = undefined;
+        this.queueType = undefined;
         this.bindings = [];
         this.defaultHandler = async (message: Buffer, correlationId?: string) => {
             // Size and correlationId only. Never the body: JSON.stringify
@@ -386,7 +390,21 @@ export abstract class BaseListener extends EventEmitter {
         if (this.maxPriority !== undefined) {
             queueArguments['x-max-priority'] = this.maxPriority;
         }
-        return queueArguments;
+        // Never on an anonymous queue: it is exclusive, which quorum is not.
+        return this.isAnonymous ? queueArguments : this.withQueueType(queueArguments);
+    }
+
+    /**
+     * `args` plus `x-queue-type` when a queue type is configured.
+     *
+     * Every durable named queue of a service goes through here — the main
+     * queue above, and the `.Retry` / `.DLQ` of the request and event retry
+     * ladders. A service whose main queue is quorum but whose retry queue is
+     * declared without a type restarts into the same 406 the option prevents.
+     */
+    protected withQueueType(args: Record<string, unknown>): Record<string, unknown> {
+        if (this.queueType === undefined) return args;
+        return { ...args, 'x-queue-type': this.queueType };
     }
 
     /**

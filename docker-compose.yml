@@ -1,6 +1,6 @@
 services:
   rabbitmq:
-    image: rabbitmq:3-management-alpine
+    image: rabbitmq:4.2-management-alpine
     container_name: protobus-rabbitmq
     ports:
       # Movable, for a machine where 5672 is taken (a kubectl port-forward,

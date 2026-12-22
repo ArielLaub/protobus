@@ -4,6 +4,8 @@ import MessageFactory from './message_factory';
 import MessageListener from './message_listener';
 import EventListener, { EventHandler, EventRetryOptions } from './event_listener';
 import CancelListener from './cancel_listener';
+import Config from './config';
+import { QueueType, validateQueueType } from './queue_type';
 import { isHandledError, sanitizeErrorForClient, ProtocolError } from './errors';
 // HandledError is re-exported for users, isHandledError is used by MessageListener
 export { HandledError, isHandledError } from './errors';
@@ -111,6 +113,17 @@ export interface IMessageServiceOptions {
      * that already succeeded. See docs/guide/events.md.
      */
     eventRetry?: EventRetryOptions;
+    /**
+     * The RabbitMQ queue type of every durable named queue this service
+     * declares: the request queue, `<Service>.Events`, and the `.Retry` /
+     * `.DLQ` of each. `'quorum'` or `'classic'` adds `x-queue-type`;
+     * unset falls back to `Config.queueType` (PROTOBUS_QUEUE_TYPE), and with
+     * that unset too nothing is added — the pre-2.7.0 declaration.
+     *
+     * `'quorum'` together with `maxPriority` throws InvalidQueueTypeError: a
+     * quorum queue has no `x-max-priority`. See docs/guide/queue-type.md.
+     */
+    queueType?: QueueType;
 }
 
 export default abstract class MessageService implements IMessageService {
@@ -137,6 +150,12 @@ export default abstract class MessageService implements IMessageService {
             ...DEFAULT_RETRY_OPTIONS,
             ...options.retry,
         };
+        // Resolved once, so the request and event listeners can never disagree.
+        // The env default is read here, at construction: a bad value fails the
+        // service before any broker I/O.
+        const queueType = options.queueType !== undefined
+            ? validateQueueType(options.queueType)
+            : Config.queueType;
         this.listener = new MessageListener(
             context.connection,
             options.lateAck ?? true,
@@ -144,8 +163,11 @@ export default abstract class MessageService implements IMessageService {
             this.retryOptions,
             options.processingTimeoutMs,
             options.maxPriority,
+            queueType,
         );
-        this.eventListener = new EventListener(context.connection, context.factory, options.eventRetry);
+        this.eventListener = new EventListener(
+            context.connection, context.factory, options.eventRetry, queueType,
+        );
         this.cancelListener = new CancelListener(context.connection);
     }
 

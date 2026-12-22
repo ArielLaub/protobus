@@ -6,6 +6,7 @@ import { IConnection, ConsumeRetryOptions, MessageHandler } from './connection';
 import { isHandledError } from './errors';
 import { RetryQueueMismatchError } from './message_listener';
 import Trie from './trie';
+import { QueueType, validateQueueType } from './queue_type';
 
 export type EventHandler = (event: any, type: string, topic: string) => Promise<void>;
 
@@ -39,9 +40,11 @@ export default class EventListener extends BaseListener {
         connection: IConnection,
         messageFactory: MessageFactory,
         retry: EventRetryOptions = {},
+        queueType?: QueueType,
     ) {
         super(connection);
 
+        this.queueType = validateQueueType(queueType);
         this.retryConfig = {
             maxRetries: retry.maxRetries ?? 0,
             retryDelayMs: retry.retryDelayMs ?? 5000,
@@ -112,7 +115,7 @@ export default class EventListener extends BaseListener {
         this.redeliveryExchangeName = `${base}.Redelivery`;
 
         await this.connection.declareQueue(this.channel, this.dlqName, {
-            durable: true, autoDelete: false, exclusive: false, arguments: {},
+            durable: true, autoDelete: false, exclusive: false, arguments: this.withQueueType({}),
         });
 
         await this.connection.declareExchange(
@@ -128,16 +131,16 @@ export default class EventListener extends BaseListener {
                 durable: true,
                 autoDelete: false,
                 exclusive: false,
-                arguments: {
+                arguments: this.withQueueType({
                     'x-message-ttl': this.retryConfig.retryDelayMs,
                     'x-dead-letter-exchange': this.redeliveryExchangeName,
-                },
+                }),
             });
         } catch (error) {
             if (/PRECONDITION[_-]FAILED/i.test((error as any)?.message ?? '')) {
                 throw new RetryQueueMismatchError(
                     `event retry queue '${this.retryQueueName}' already exists with different ` +
-                    `arguments (most likely a different retryDelayMs — now ` +
+                    `arguments (most likely a different retryDelayMs or queueType — now ` +
                     `${this.retryConfig.retryDelayMs}ms). RabbitMQ cannot change a queue's ` +
                     `x-message-ttl in place: drain and delete the queue, or keep the original ` +
                     `retryDelayMs. Original error: ${(error as any).message}`,
