@@ -70,6 +70,7 @@ here introduces a framework container; a service stays an ordinary class.
 | 6 | **[Patterns](./guide/patterns.md)** | Worked examples composed from all of the above |
 | - | [Streaming RPC](./guide/streaming.md) | `returns (stream Chunk)`, bounded buffering, cancellation |
 | - | [Message Priority](./guide/priority.md) | Broker-native priority: letting control messages overtake a bulk backlog |
+| - | [Queue Type](./guide/queue-type.md) | `queueType`: declaring every durable service queue classic or quorum |
 
 ---
 

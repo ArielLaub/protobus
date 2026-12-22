@@ -108,3 +108,4 @@ export {
     bytesToBigint
 } from './lib/custom_types';
 
+export { QueueType, InvalidQueueTypeError } from './lib/queue_type';

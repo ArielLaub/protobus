@@ -51,6 +51,7 @@ budget deliberately rather than leaving both at the default.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PROTOBUS_EXPOSE_INTERNAL_ERRORS` | `true` | Send an unhandled error's message back to the caller. See [Security](../operations/security.md) |
+| `PROTOBUS_QUEUE_TYPE` | unset | `quorum` or `classic`: the `x-queue-type` of every durable service queue (a service's `queueType` option wins). Unset, empty or `off`: none sent. Anything else throws at startup. See [Queue Type](../guide/queue-type.md) |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, or `silent` |
 
 ### Concurrency

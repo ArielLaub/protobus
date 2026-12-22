@@ -6,8 +6,24 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-22
+
 ### Added
 
+- **`queueType: 'quorum' | 'classic'` for a service's queues.** On
+  `IMessageServiceOptions`, or process-wide through `PROTOBUS_QUEUE_TYPE`
+  (the option wins). Set, every durable named queue the service declares —
+  `<Service>`, `<Service>.Events`, and the `.Retry` / `.DLQ` of each — is
+  declared with that `x-queue-type`. Without it, a service could not restart
+  against quorum queues on a vhost whose default type is classic: RabbitMQ
+  compares a type-less declare with the vhost default and refuses it with
+  406 "inequivalent arg 'x-queue-type'". Anonymous (exclusive) queues never
+  carry it. Unset, the declarations are byte-identical to 2.6.0.
+  `queueType: 'quorum'` together with `maxPriority` throws the new
+  `InvalidQueueTypeError` at construction (quorum queues have no
+  `x-max-priority`; their built-in high level is priority >= 5), as does an
+  unknown value in the option or the environment. See
+  [Queue Type](docs/guide/queue-type.md).
 - **`CallOptions.mandatory` for fire-and-forget publishes.** A call made with
   `rpc === false` can pass `{ mandatory: true }` to be published with AMQP's
   `mandatory` flag: a message that reaches no queue is returned by the broker
