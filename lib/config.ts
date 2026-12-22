@@ -85,7 +85,7 @@ export default class Config {
      * PROTOBUS_QUEUE_TYPE: `quorum`, `classic`, or unset / empty / `off` for
      * no `x-queue-type` argument (the pre-2.7.0 declaration). Any other value
      * throws InvalidQueueTypeError when a service is constructed. A service's
-     * own `queueType` option takes precedence. See docs/advanced/queue-type.md.
+     * own `queueType` option takes precedence. See docs/guide/queue-type.md.
      */
     static get queueType(): QueueType | undefined {
         return parseQueueTypeEnv(process.env.PROTOBUS_QUEUE_TYPE);

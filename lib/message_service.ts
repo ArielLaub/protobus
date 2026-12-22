@@ -121,7 +121,7 @@ export interface IMessageServiceOptions {
      * that unset too nothing is added — the pre-2.7.0 declaration.
      *
      * `'quorum'` together with `maxPriority` throws InvalidQueueTypeError: a
-     * quorum queue has no `x-max-priority`. See docs/advanced/queue-type.md.
+     * quorum queue has no `x-max-priority`. See docs/guide/queue-type.md.
      */
     queueType?: QueueType;
 }
